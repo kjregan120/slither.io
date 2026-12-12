@@ -320,6 +320,25 @@ class game {
             FOOD[i].draw();
         for (let i = 0; i < mySnake.length; i++)
             mySnake[i].draw();
+        this.drawPlayerScore();
+    }
+
+    drawPlayerScore() {
+        const ctx = this.context;
+        const px = Math.max(16, Math.round(this.getSize() / 3));
+        const pad = px * 0.8;
+        ctx.save();
+        ctx.font = "bold " + px + "px Arial, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+        ctx.shadowBlur = px / 3;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        ctx.fillText("SCORE", pad, pad);
+        ctx.font = "bold " + Math.round(px * 1.6) + "px Arial, sans-serif";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText(Math.floor(mySnake[0].score), pad, pad + px * 1.15);
+        ctx.restore();
     }
 
     clearScreen() {
