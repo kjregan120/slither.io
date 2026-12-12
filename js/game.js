@@ -22,6 +22,13 @@ minScore = 200;
 die = false;
 
 Xfocus = Yfocus = 0;
+
+// Self-collision for the player's snake. Body segments within SELF_HIT_NECK
+// head-widths of the head (measured along the body) are ignored so the neck
+// can't kill on an ordinary turn; a hit needs the head within SELF_HIT_RADIUS
+// head-widths of a segment.
+SELF_HIT_NECK = 3;
+SELF_HIT_RADIUS = 0.8;
 XX = 0, YY = 0;
 
 names = ["Ahmed Steinke",
@@ -220,6 +227,10 @@ class game {
     }
 
     checkDie() {
+        if (this.hitsItself(mySnake[0])) {
+            this.gameOver();
+            return;
+        }
         for (let i = 0; i < mySnake.length; i++)
             for (let j = 0; j < mySnake.length; j++)
                 if (i != j) {
@@ -236,13 +247,29 @@ class game {
                         }
                         if (i != 0)
                             mySnake[i] = new snake(names[Math.floor(Math.random() * 99999) % names.length], this, Math.max(Math.floor((mySnake[0].score > 10 * minScore) ? mySnake[0].score / 10 : minScore), mySnake[i].score / 10), this.randomXY(XX), this.randomXY(YY));
-                        else {
-                            window.alert("Your Score: " + Math.floor(mySnake[i].score));
-                            die = true;
-                            window.location.href = ".";
-                        }
+                        else
+                            this.gameOver();
                     }
                 }
+    }
+
+    hitsItself(s) {
+        const head = s.v[0];
+        let along = 0;
+        for (let k = 1; k < s.v.length; k++) {
+            along += this.range(s.v[k - 1].x, s.v[k - 1].y, s.v[k].x, s.v[k].y);
+            if (along > SELF_HIT_NECK * s.size && this.range(head.x, head.y, s.v[k].x, s.v[k].y) < SELF_HIT_RADIUS * s.size)
+                return true;
+        }
+        return false;
+    }
+
+    gameOver() {
+        if (die)
+            return;
+        die = true;
+        window.alert("Your Score: " + Math.floor(mySnake[0].score));
+        window.location.href = ".";
     }
 
     render() {
