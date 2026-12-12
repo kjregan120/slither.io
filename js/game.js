@@ -29,6 +29,12 @@ Xfocus = Yfocus = 0;
 // head-widths of a segment.
 SELF_HIT_NECK = 3;
 SELF_HIT_RADIUS = 0.8;
+
+// The player's snake turns toward the pointer at a limited rate, sweeping an
+// arc at least TURN_RADIUS head-widths wide, so it can't double back into its
+// own neck. Bigger snakes turn in wider arcs.
+TURN_RADIUS = 1;
+playerAngle = null;
 XX = 0, YY = 0;
 
 names = ["Ahmed Steinke",
@@ -178,10 +184,11 @@ class game {
         this.updateChXY();
         this.checkDie();
 
-        mySnake[0].dx = chX;
-        mySnake[0].dy = chY;
-        XX += chX * mySnake[0].speed;
-        YY += chY * mySnake[0].speed;
+        const move = this.steerPlayer();
+        mySnake[0].dx = move.x;
+        mySnake[0].dy = move.y;
+        XX += move.x * mySnake[0].speed;
+        YY += move.y * mySnake[0].speed;
         mySnake[0].v[0].x = XX + game_W / 2;
         mySnake[0].v[0].y = YY + game_H / 2;
     }
@@ -196,6 +203,23 @@ class game {
             chY *= 1.1;
         }
 
+    }
+
+    // Turns the player's heading toward the pointer direction (chX, chY), but by no
+    // more than a TURN_RADIUS arc allows this tick. Returns the movement this tick.
+    steerPlayer() {
+        const me = mySnake[0];
+        const speed = Math.sqrt(chX * chX + chY * chY);
+        if (speed == 0)
+            return { x: 0, y: 0 };
+        const target = Math.atan2(chY, chX);
+        if (playerAngle == null)
+            playerAngle = target;
+        let diff = target - playerAngle;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // shortest way round
+        const maxTurn = speed * me.speed / (TURN_RADIUS * me.size);
+        playerAngle += Math.max(-maxTurn, Math.min(maxTurn, diff));
+        return { x: Math.cos(playerAngle) * speed, y: Math.sin(playerAngle) * speed };
     }
 
     changeFood() {
