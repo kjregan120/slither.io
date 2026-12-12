@@ -1,10 +1,13 @@
 game_W = 0, game_H = 0;
 
-// Honeycomb background: light pink/purple hexagons that drift slowly to blue and back.
+// Honeycomb background: muted pink/purple hexagons that drift slowly to blue and back.
 HEX_TILE_W = 60;          // width of one hexagon (px)
 BG_CYCLE_MS = 45000;      // one full pink -> blue -> pink cycle
 BG_HUE_PINK = 300;        // pinky purple
 BG_HUE_BLUE = 210;        // soft blue
+BG_SATURATION = 45;       // %
+BG_LIGHTNESS = 40;        // % (lower = darker)
+BG_ANGLE_DEG = 15;        // rotation of the honeycomb
 hexTile = null;
 SPEED = 1;
 MaxSpeed = 0;
@@ -266,39 +269,6 @@ class game {
             FOOD[i].draw();
         for (let i = 0; i < mySnake.length; i++)
             mySnake[i].draw();
-        this.drawScore();
-    }
-
-    drawScore() {
-        let data = [];
-        for (let i = 0; i < mySnake.length; i++)
-            data[i] = mySnake[i];
-        for (let i = 0; i < data.length - 1; i++)
-            for (let j = i + 1; j < data.length; j++)
-                if (data[i].score < data[j].score) {
-                    let t = data[i];
-                    data[i] = data[j];
-                    data[j] = t;
-                }
-        let index = 0;
-        for (let i = 1; i < mySnake.length; i++)
-            if (data[i].name == "HaiZuka")
-                index = i;
-        this.context.font = this.getSize() / 4 + 'px Arial Black';
-        for (let i = 0; i < 10; i++) {
-            this.context.fillStyle = "#AA0000";
-            if (i == index)
-                this.context.fillStyle = "#4A148C";
-            this.context.fillText("#" + (i + 1), 3 * game_W / 4, this.getSize() / 2 * (i + 1));
-            this.context.fillText(data[i].name, 3 * game_W / 4 + game_W / 24, this.getSize() / 2 * (i + 1));
-            this.context.fillText(Math.floor(data[i].score), 3 * game_W / 4 + game_W / 5.5, this.getSize() / 2 * (i + 1));
-        }
-        if (index > 9) {
-            this.context.fillStyle = "#4A148C";
-            this.context.fillText("#" + (index + 1), 3 * game_W / 4, this.getSize() / 2 * (10 + 1));
-            this.context.fillText(data[index].name, 3 * game_W / 4 + game_W / 24, this.getSize() / 2 * (10 + 1));
-            this.context.fillText(Math.floor(data[index].score), 3 * game_W / 4 + game_W / 5.5, this.getSize() / 2 * (10 + 1));
-        }
     }
 
     clearScreen() {
@@ -318,7 +288,7 @@ class game {
         const c = tile.getContext("2d");
         c.scale(1, h / (3 * r)); // stretch by a fraction of a pixel so the tile repeats without seams
 
-        c.fillStyle = "rgba(70, 30, 110, 0.10)";
+        c.fillStyle = "rgba(20, 5, 35, 0.25)";
         c.fillRect(0, 0, w, 3 * r);
 
         const centres = [[0, 0], [w, 0], [w / 2, 1.5 * r], [0, 3 * r], [w, 3 * r]];
@@ -332,12 +302,12 @@ class game {
             }
             c.closePath();
             const g = c.createRadialGradient(cx, cy - inner * 0.3, 0, cx, cy, inner);
-            g.addColorStop(0, "rgba(255, 255, 255, 0.45)");
-            g.addColorStop(1, "rgba(255, 255, 255, 0.12)");
+            g.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+            g.addColorStop(1, "rgba(255, 255, 255, 0.03)");
             c.fillStyle = g;
             c.fill();
             c.lineWidth = 1.5;
-            c.strokeStyle = "rgba(255, 255, 255, 0.55)";
+            c.strokeStyle = "rgba(255, 255, 255, 0.22)";
             c.stroke();
         }
         hexTile = { pattern: this.context.createPattern(tile, "repeat"), w: w, h: h };
@@ -351,17 +321,13 @@ class game {
         // 0 -> 1 -> 0 over one cycle, eased so it lingers on each colour.
         const t = (1 - Math.cos(now / BG_CYCLE_MS * 2 * Math.PI)) / 2;
         const hue = BG_HUE_PINK + (BG_HUE_BLUE - BG_HUE_PINK) * t;
-        ctx.fillStyle = "hsl(" + hue + ", 70%, 82%)";
+        ctx.fillStyle = "hsl(" + hue + ", " + BG_SATURATION + "%, " + BG_LIGHTNESS + "%)";
         ctx.fillRect(0, 0, game_W, game_H);
 
-        // Lock the honeycomb to the world so it scrolls with the snake.
-        const ox = ((XX % hexTile.w) + hexTile.w) % hexTile.w;
-        const oy = ((YY % hexTile.h) + hexTile.h) % hexTile.h;
-        ctx.save();
-        ctx.translate(-ox, -oy);
+        // Rotate the honeycomb and lock it to the world so it scrolls with the snake.
+        hexTile.pattern.setTransform(new DOMMatrix().translateSelf(-XX, -YY).rotateSelf(BG_ANGLE_DEG));
         ctx.fillStyle = hexTile.pattern;
-        ctx.fillRect(0, 0, game_W + hexTile.w, game_H + hexTile.h);
-        ctx.restore();
+        ctx.fillRect(0, 0, game_W, game_H);
     }
 
     getSize() {
