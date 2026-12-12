@@ -19,6 +19,9 @@ class food {
             this.game.context.arc(this.x - this.size / 4 - XX, this.y - this.size / 4 - YY, this.size / 2, 0, Math.PI * 2, false);
             this.game.context.fillStyle = this.color;
             this.game.context.fill();
+            this.game.context.lineWidth = 1;
+            this.game.context.strokeStyle = "rgba(40, 20, 60, 0.35)";
+            this.game.context.stroke();
             this.game.context.closePath()
         }
     }
